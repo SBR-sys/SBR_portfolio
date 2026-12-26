@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,6 +11,21 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
+<meta name="theme-color" content="#F5F2EB">
+<!-- Light is the default. Only an explicit choice saved by the toggle overrides it;
+     applied before first paint so there is no flash. -->
+<script>
+  (function () {
+    var theme = 'light';
+    try {
+      var saved = localStorage.getItem('theme');
+      if (saved === 'dark' || saved === 'light') theme = saved;
+    } catch (e) {}
+    document.documentElement.setAttribute('data-theme', theme);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#F5F2EB' : '#151413');
+  })();
+</script>
 <link rel="stylesheet" href="style.css">
 
 <!--
@@ -55,6 +70,10 @@
     </nav>
 
     <div class="nav-actions">
+      <button type="button" class="icon-btn theme-toggle" id="themeToggle" aria-label="Switch to light mode" aria-pressed="false" title="Switch theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+      </button>
       <a href="https://github.com/SBR-sys" target="_blank" rel="noopener" class="icon-btn" aria-label="GitHub profile">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.5 0-.24-.01-1.04-.01-1.89-2.78.62-3.37-1.22-3.37-1.22-.46-1.2-1.11-1.52-1.11-1.52-.91-.64.07-.63.07-.63 1 .07 1.53 1.05 1.53 1.05.89 1.57 2.34 1.11 2.91.85.09-.67.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.31.1-2.73 0 0 .84-.28 2.75 1.05a9.3 9.3 0 0 1 5 0c1.9-1.33 2.74-1.05 2.74-1.05.55 1.42.2 2.47.1 2.73.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.8-4.57 5.06.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .28.18.61.69.5A10.26 10.26 0 0 0 22 12.25C22 6.58 17.52 2 12 2Z"/></svg>
       </a>
@@ -107,9 +126,9 @@
       </div>
 
       <dl class="hero-meta">
-        <div><dt>Focus</dt><dd>Backend &amp; AI Systems</dd></div>
+        <div><dt>Focus</dt><dd>Frontend &amp; AI Systems</dd></div>
         <div><dt>Based in</dt><dd>India</dd></div>
-        <div><dt>Status</dt><dd>Open to internships</dd></div>
+        <div><dt>Status</dt><dd>Open to Jobs & Internships</dd></div>
       </dl>
     </div>
 
@@ -121,9 +140,7 @@
             <img src="profile.jpg" alt="Portrait of Sumukh B" class="hero-photo" width="360" height="440">
           </div>
 
-        </div>
-      </div>
-    </div>
+         
 
   </div>
 
@@ -171,15 +188,17 @@
           <span class="stat-value">Secretary</span>
           <span class="stat-label">Encoders Club</span>
         </div>
-        <button type="button" class="stat-card stat-card-clickable" data-reveal data-modal-open="expo-cert" data-modal-hover="true">
+        <button type="button" class="stat-card stat-card-clickable" data-reveal data-modal-open="expo-cert">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0V4Z"/><path d="M7 5H4a1 1 0 0 0-1 1v1a4 4 0 0 0 4 4M17 5h3a1 1 0 0 1 1 1v1a4 4 0 0 1-4 4"/></svg>
           <span class="stat-value">3rd Place</span>
           <span class="stat-label">University Project Expo</span>
+          <span class="stat-view-hint">View Certificate →</span>
         </button>
-        <button type="button" class="stat-card stat-card-clickable" data-reveal data-modal-open="coursera-certs" data-modal-hover="true">
+        <button type="button" class="stat-card stat-card-clickable" data-reveal data-modal-open="coursera-certs">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="6"/><path d="M9 14.5 7 22l5-3 5 3-2-7.5"/></svg>
           <span class="stat-value">Certified</span>
           <span class="stat-label">Coursera</span>
+          <span class="stat-view-hint">View Certificates →</span>
         </button>
       </div>
     </div>
@@ -302,9 +321,12 @@
         <div class="hero-actions">
           <button type="button" class="btn btn-primary" data-modal-open="bloodbank">View Details</button>
           <a href="#" class="btn btn-secondary">GitHub</a>
+          <a href="#" class="btn btn-outline">Live Demo</a>
         </div>
       </div>
     </article>
+
+   
 
     <!-- ORALGUARD AI (in development) -->
     <article class="project-card" data-reveal>
@@ -591,6 +613,7 @@
           <span class="badge">Workflow Automation</span>
           <span class="badge">RAG</span>
         </div>
+        <button type="button" class="btn btn-outline btn-small" data-modal-open="gramshala">View project</button>
       </div>
     </div>
   </div>

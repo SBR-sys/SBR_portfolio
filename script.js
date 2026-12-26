@@ -127,8 +127,9 @@ document.addEventListener('DOMContentLoaded', () => {
   /* ------------------------------------------------------------------
      SCROLL REVEAL (fade-up)
      Content is visible by default (see CSS). Once IntersectionObserver
-     is confirmed available, elements fade in as they enter the viewport.
-     On mobile, elements stay revealed once seen for smooth scrolling.
+     is confirmed available, elements fade in every time they enter the
+     viewport and fade back out when they leave — replays on every pass,
+     scrolling down or back up.
   ------------------------------------------------------------------ */
   safeInit('scroll reveal', () => {
     const revealEls = document.querySelectorAll('[data-reveal]');
@@ -140,22 +141,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.documentElement.classList.add('reveal-ready');
 
-    const isMobile = window.innerWidth <= 768;
-    const threshold = isMobile ? 0.06 : 0.12;
-    const rootMargin = isMobile ? '0px 0px -15px 0px' : '0px 0px -40px 0px';
-
     const revealObserver = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('revealed');
-          if (isMobile) {
-            revealObserver.unobserve(entry.target);
-          }
-        } else if (!isMobile) {
-          entry.target.classList.remove('revealed');
-        }
+        entry.target.classList.toggle('revealed', entry.isIntersecting);
       });
-    }, { threshold, rootMargin });
+    }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
 
     revealEls.forEach((el, i) => {
       el.style.setProperty('--reveal-delay', `${Math.min(i % 4, 3) * 80}ms`);
@@ -164,58 +154,68 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   /* ------------------------------------------------------------------
-     SCROLL HOVER EFFECT (mobile & desktop)
-     As content cards and items pass through the viewport focus zone
-     while scrolling, dynamically activate the hover effect (lift, glow, scale).
-  ------------------------------------------------------------------ */
-  safeInit('scroll hover focus', () => {
-    if (prefersReducedMotion || !('IntersectionObserver' in window)) return;
-
-    const targetCards = document.querySelectorAll(
-      '.flagship-project, .project-card, .about-card, .stat-card, .skill-card, .education-card, .experience-card, .qualities-panel, .timeline-item'
-    );
-    if (!targetCards.length) return;
-
-    const isMobile = window.innerWidth <= 768;
-    const rootMargin = isMobile ? '-20% 0px -20% 0px' : '-24% 0px -24% 0px';
-
-    const scrollHoverObserver = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        entry.target.classList.toggle('scroll-hover', entry.isIntersecting);
-      });
-    }, {
-      threshold: 0.12,
-      rootMargin
-    });
-
-    targetCards.forEach(card => scrollHoverObserver.observe(card));
-  });
-
-  /* ------------------------------------------------------------------
-     HERO VISUAL — subtle parallax on pointer move (desktop & mobile)
+     HERO VISUAL — subtle parallax on pointer move (desktop hover only)
   ------------------------------------------------------------------ */
   safeInit('hero parallax', () => {
     const heroEl = document.querySelector('.hero');
     const visualStage = document.getElementById('visualStage');
     if (!heroEl || !visualStage || prefersReducedMotion) return;
+    if (!window.matchMedia('(hover: hover)').matches) return;
 
     let rafId = null;
     visualStage.style.transition = 'transform 0.3s ease-out';
     visualStage.style.transformStyle = 'preserve-3d';
 
-    heroEl.addEventListener('pointermove', (e) => {
+    heroEl.addEventListener('mousemove', (e) => {
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(() => {
         const rect = visualStage.getBoundingClientRect();
-        const relX = (e.clientX - rect.left - rect.width / 2) / (rect.width || 1);
-        const relY = (e.clientY - rect.top - rect.height / 2) / (rect.height || 1);
+        const relX = (e.clientX - rect.left - rect.width / 2) / rect.width;
+        const relY = (e.clientY - rect.top - rect.height / 2) / rect.height;
         visualStage.style.transform = `rotateY(${relX * 6}deg) rotateX(${-relY * 6}deg)`;
       });
-    }, { passive: true });
+    });
 
-    heroEl.addEventListener('pointerleave', () => {
+    heroEl.addEventListener('mouseleave', () => {
       visualStage.style.transform = 'rotateY(0deg) rotateX(0deg)';
     });
+  });
+
+  /* ------------------------------------------------------------------
+     THEME TOGGLE — dark (Graphite & Amber) / light (Warm Paper).
+     The initial theme is set by an inline <head> script before first paint;
+     this wires the button and remembers the choice. Light is the default;
+     the system colour-scheme setting is intentionally not used.
+  ------------------------------------------------------------------ */
+  safeInit('theme toggle', () => {
+    const root = document.documentElement;
+    const button = document.getElementById('themeToggle');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const BAR_COLOR = { dark: '#151413', light: '#F5F2EB' };
+    let current = root.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+
+    const apply = (theme) => {
+      current = theme;
+      root.setAttribute('data-theme', theme);
+      if (meta) meta.setAttribute('content', BAR_COLOR[theme]);
+      if (button) {
+        button.setAttribute('aria-label', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+        button.setAttribute('aria-pressed', String(theme === 'light'));
+      }
+    };
+    apply(current);
+
+    if (button) {
+      button.addEventListener('click', () => {
+        if (!prefersReducedMotion) {
+          root.classList.add('theme-fade');
+          setTimeout(() => root.classList.remove('theme-fade'), 500);
+        }
+        apply(current === 'dark' ? 'light' : 'dark');
+        try { localStorage.setItem('theme', current); } catch (e) {}
+      });
+    }
+
   });
 
   /* ------------------------------------------------------------------
@@ -236,41 +236,84 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   /* ------------------------------------------------------------------
-     CARD CURSOR GLOW — soft light that follows pointer/touch across
-     projects, about, skills, and education cards on all screen formats.
+     CARD CURSOR GLOW — soft light that follows the pointer across
+     projects, about, skills, and education cards. Desktop pointer
+     devices only; skipped on touch and reduced motion.
   ------------------------------------------------------------------ */
   safeInit('card cursor glow', () => {
     if (prefersReducedMotion) return;
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
 
     const glowCards = document.querySelectorAll('.flagship-project, .project-card, .about-card, .stat-card, .skill-card, .education-card, .experience-card');
     if (!glowCards.length) return;
 
-    const updateGlow = (e, card) => {
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-      card.style.setProperty('--my', `${e.clientY - rect.top}px`);
-    };
-
     glowCards.forEach(card => {
       let rafId = null;
-      const onMove = (e) => {
+      card.addEventListener('mousemove', (e) => {
         if (rafId) return;
         rafId = requestAnimationFrame(() => {
-          updateGlow(e, card);
+          const rect = card.getBoundingClientRect();
+          card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+          card.style.setProperty('--my', `${e.clientY - rect.top}px`);
           rafId = null;
         });
-      };
-      card.addEventListener('pointermove', onMove, { passive: true });
-      card.addEventListener('pointerdown', (e) => updateGlow(e, card), { passive: true });
+      });
     });
   });
 
   /* ------------------------------------------------------------------
+     PROJECTS CHAPTER TRANSITION — the Projects section rises as a rounded
+     sheet whose corners flatten as it docks, while About recedes beneath it.
+     Driven by scroll position, so it also plays on nav-link smooth scroll.
+  ------------------------------------------------------------------ */
+  safeInit('projects chapter transition', () => {
+    const projects = document.getElementById('projects');
+    if (!projects) return;
+
+    // word-by-word masked heading reveal (replays with the scroll reveal)
+    const heading = projects.querySelector('.section-heading');
+    if (heading && !prefersReducedMotion) {
+      const words = heading.textContent.trim().split(/\s+/);
+      heading.setAttribute('aria-label', heading.textContent.trim());
+      heading.innerHTML = words
+        .map((word, i) => `<span class="w" aria-hidden="true"><span style="--wi:${i}">${word}</span></span>`)
+        .join(' ');
+      heading.classList.add('heading-mask');
+    }
+
+    if (prefersReducedMotion) return;
+    const about = document.getElementById('about');
+    let ticking = false;
+
+    const update = () => {
+      ticking = false;
+      const vh = window.innerHeight;
+      const top = projects.getBoundingClientRect().top;
+      const enter = Math.min(1, Math.max(0, 1 - top / vh));
+      const maxRadius = window.innerWidth < 700 ? 28 : 56;
+      projects.style.setProperty('--sheet-r', ((1 - enter) * maxRadius).toFixed(1) + 'px');
+      if (about) about.style.setProperty('--recede', enter.toFixed(3));
+    };
+
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(update);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    update();
+  });
+
+  /* ------------------------------------------------------------------
      3D TILT — certificates and screenshot galleries lean toward the pointer
-     with a moving glare. Works on desktop pointer and mobile touch drag.
+     with a moving glare. Delegated, so it works on dynamically rendered modals.
+     Mouse only; skipped on touch and reduced motion.
   ------------------------------------------------------------------ */
   safeInit('3d tilt', () => {
     if (prefersReducedMotion) return;
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
 
     const MAX_TILT = 8;
     let activeStage = null;
@@ -287,6 +330,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     document.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
       const stage = e.target.closest ? e.target.closest('.tilt-stage') : null;
       if (activeStage && activeStage !== stage) {
         reset(activeStage);
@@ -300,8 +344,8 @@ document.addEventListener('DOMContentLoaded', () => {
         frame = null;
         if (!activeStage || !lastEvent || !document.contains(activeStage)) return;
         const rect = activeStage.getBoundingClientRect();
-        const px = (lastEvent.clientX - rect.left) / (rect.width || 1);
-        const py = (lastEvent.clientY - rect.top) / (rect.height || 1);
+        const px = (lastEvent.clientX - rect.left) / rect.width;
+        const py = (lastEvent.clientY - rect.top) / rect.height;
         const target = activeStage.querySelector('.tilt-3d');
         if (!target) return;
         target.style.setProperty('--ry', ((px - 0.5) * 2 * MAX_TILT).toFixed(2) + 'deg');
@@ -312,12 +356,6 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }, { passive: true });
 
-    document.addEventListener('pointerup', () => {
-      if (activeStage) { reset(activeStage); activeStage = null; }
-    });
-    document.addEventListener('pointercancel', () => {
-      if (activeStage) { reset(activeStage); activeStage = null; }
-    });
     document.documentElement.addEventListener('mouseleave', () => {
       if (activeStage) { reset(activeStage); activeStage = null; }
     });
@@ -714,9 +752,6 @@ document.addEventListener('DOMContentLoaded', () => {
       return renderProject(data);
     };
 
-    let hoverTimer = null;
-    let suppressHover = false;
-
     const openModal = (key) => {
       const data = modalContent[key];
       if (!data) return;
@@ -732,47 +767,14 @@ document.addEventListener('DOMContentLoaded', () => {
       overlay.classList.remove('open');
       overlay.setAttribute('aria-hidden', 'true');
       document.body.classList.remove('modal-open');
-      suppressHover = true;
       if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
     };
 
     triggers.forEach(trigger => {
-      const modalKey = trigger.getAttribute('data-modal-open');
-
       trigger.addEventListener('click', (e) => {
         e.preventDefault();
-        if (hoverTimer) {
-          clearTimeout(hoverTimer);
-          hoverTimer = null;
-        }
-        openModal(modalKey);
+        openModal(trigger.getAttribute('data-modal-open'));
       });
-
-      if (trigger.hasAttribute('data-modal-hover')) {
-        trigger.addEventListener('mouseenter', () => {
-          if (suppressHover) return;
-          if (overlay.classList.contains('open')) return;
-          if (hoverTimer) clearTimeout(hoverTimer);
-          hoverTimer = setTimeout(() => {
-            openModal(modalKey);
-          }, 120);
-        });
-
-        trigger.addEventListener('mouseleave', () => {
-          if (hoverTimer) {
-            clearTimeout(hoverTimer);
-            hoverTimer = null;
-          }
-          suppressHover = false;
-        });
-
-        trigger.addEventListener('touchend', (e) => {
-          if (overlay.classList.contains('open')) return;
-          e.preventDefault();
-          if (hoverTimer) clearTimeout(hoverTimer);
-          openModal(modalKey);
-        }, { passive: false });
-      }
     });
 
     closeBtn.addEventListener('click', closeModal);
