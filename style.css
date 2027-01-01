@@ -153,6 +153,9 @@ h1, h2, h3, h4{
 
 @media (prefers-reduced-motion: reduce){
   *, *::before, *::after{ animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*){ animation: none !important; }
 }
 
 /* ==========================================================================
@@ -1647,14 +1650,31 @@ html.reveal-ready .heading-mask.revealed .w > span{ transform: translateY(0); }
 /* ==========================================================================
    THEME TOGGLE
    ========================================================================== */
-.theme-toggle{ cursor: pointer; background: none; }
-.theme-toggle svg{ position: absolute; transition: transform .5s var(--ease-out), opacity .3s var(--ease); }
+.theme-toggle{
+  cursor: pointer;
+  background: none;
+  transition: color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), transform .18s var(--ease-out);
+}
+.theme-toggle:active{ transform: scale(.92); }
+.theme-toggle svg{ position: absolute; transition: transform .35s var(--ease-out), opacity .2s var(--ease); }
 .theme-toggle .icon-moon{ opacity: 0; transform: rotate(-90deg) scale(.5); }
 [data-theme="light"] .theme-toggle .icon-sun{ opacity: 0; transform: rotate(90deg) scale(.5); }
 [data-theme="light"] .theme-toggle .icon-moon{ opacity: 1; transform: none; }
 .theme-toggle:hover svg{ scale: 1.1; }
 
-/* short colour cross-fade, only while the theme is being switched */
-html.theme-fade, html.theme-fade *, html.theme-fade *::before, html.theme-fade *::after{
-  transition: background-color .4s var(--ease), color .4s var(--ease), border-color .4s var(--ease), fill .4s var(--ease), stroke .4s var(--ease), box-shadow .4s var(--ease) !important;
+/* GPU-composited circular reveal for theme switching (View Transitions API) */
+::view-transition-old(root),
+::view-transition-new(root){
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root){ z-index: 1; }
+::view-transition-new(root){ z-index: 9999; }
+
+/* lightweight fallback only for browsers without startViewTransition */
+html.theme-fade body,
+html.theme-fade .bg-grid,
+html.theme-fade .navbar,
+html.theme-fade #projects::before{
+  transition: background-color .18s var(--ease-out), border-color .18s var(--ease-out);
 }

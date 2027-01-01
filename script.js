@@ -206,13 +206,65 @@ document.addEventListener('DOMContentLoaded', () => {
     apply(current);
 
     if (button) {
-      button.addEventListener('click', () => {
-        if (!prefersReducedMotion) {
-          root.classList.add('theme-fade');
-          setTimeout(() => root.classList.remove('theme-fade'), 500);
+      let activeTransition = null;
+      let fadeTimer = null;
+
+      button.addEventListener('click', (event) => {
+        const next = current === 'dark' ? 'light' : 'dark';
+        const save = () => {
+          apply(next);
+          try { localStorage.setItem('theme', next); } catch (e) {}
+        };
+
+        if (prefersReducedMotion) {
+          save();
+          return;
         }
-        apply(current === 'dark' ? 'light' : 'dark');
-        try { localStorage.setItem('theme', current); } catch (e) {}
+
+        if (document.startViewTransition) {
+          if (activeTransition) {
+            try { activeTransition.skipTransition(); } catch (e) {}
+          }
+
+          const rect = button.getBoundingClientRect();
+          const x = event.clientX || (rect.left + rect.width / 2);
+          const y = event.clientY || (rect.top + rect.height / 2);
+          const endRadius = Math.hypot(
+            Math.max(x, window.innerWidth - x),
+            Math.max(y, window.innerHeight - y)
+          );
+
+          const transition = document.startViewTransition(save);
+          activeTransition = transition;
+
+          transition.ready
+            .then(() => {
+              document.documentElement.animate(
+                {
+                  clipPath: [
+                    `circle(0px at ${x}px ${y}px)`,
+                    `circle(${endRadius}px at ${x}px ${y}px)`
+                  ]
+                },
+                {
+                  duration: 380,
+                  easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                  pseudoElement: '::view-transition-new(root)'
+                }
+              );
+            })
+            .catch(() => {});
+
+          transition.finished.finally(() => {
+            if (activeTransition === transition) activeTransition = null;
+          });
+          return;
+        }
+
+        root.classList.add('theme-fade');
+        clearTimeout(fadeTimer);
+        fadeTimer = setTimeout(() => root.classList.remove('theme-fade'), 220);
+        save();
       });
     }
 
